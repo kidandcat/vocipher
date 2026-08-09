@@ -1,58 +1,42 @@
 # Vocipher
 
-Self-hosted voice chat server. A lightweight, single-binary alternative to Discord focused on voice communication.
+Self-hosted voice chat and high-quality screen sharing for a group of friends.
+Open source, no accounts, no company in the middle.
 
-**[vocipher.com](https://vocipher.com)**
+**Status: restarting from scratch (2026-08-09).** Everything before this point
+was two divergent prototypes built on a design we have since rejected; see
+[DESIGN.md](./DESIGN.md) for what we are building instead and why.
 
-## Features
+## Why this exists
 
-- **WebRTC SFU** — Low-latency voice powered by [Pion WebRTC](https://github.com/pion/webrtc), using a Selective Forwarding Unit architecture for efficient multi-party audio
-- **Voice Activity Detection** — Real-time VAD with configurable sensitivity threshold and visual audio level meter
-- **Push-to-Talk** — Optional PTT mode activated with spacebar
-- **Screen Sharing** — Share your screen with live preview thumbnails for other users
-- **Channels** — Create and manage voice channels with real-time presence and user counts
-- **Authentication** — Session-based auth with bcrypt password hashing, HTTP-only cookies, and CSRF protection
-- **Single Binary** — No external dependencies. SQLite database, embedded templates, one process to run
-- **Modern UI** — Dark-themed interface built with HTMX and Tailwind CSS, no frontend build step
+Not to compete with Discord. To replace it for one small group of friends who
+are unhappy with it for two specific reasons:
 
-## Requirements
+1. **The Discord client is heavy** and has been unreliable lately.
+2. **Screen sharing is deliberately crippled** unless you pay: without a
+   subscription you are capped around 720p, which is useless for reading code
+   or watching someone play.
 
-- Go 1.21+
-- C compiler (required for SQLite via cgo)
+Both are business decisions, not technical limits. WebRTC does 1080p60 screen
+sharing perfectly well. That gap is the entire product.
 
-## Quick Start
+## Shape
 
-```bash
-git clone https://github.com/kidandcat/vocipher.git
-cd vocipher
+- **Voice is table stakes. Screen sharing is the product.** If the shared
+  screen is not sharp enough to read text on, nothing else matters.
+- **Small groups** (roughly 5 to 15 people), not Discord-sized servers.
+- **Peer-to-peer by default.** Audio and video go directly between
+  participants; the server is signalling and a safety net, never a middleman
+  for your media.
+- **No accounts.** A room is a link. You type a name and you are in.
 
-# Build
-make build
+## Architecture in one paragraph
 
-# Run
-./vocipher
-```
+A single Go binary on your own VPS does signalling (WebSocket), STUN/TURN, and
+an optional SFU fallback. Clients are Flutter apps talking standard WebRTC.
+The default path is a peer-to-peer mesh; the server only carries media when a
+participant cannot establish a direct connection, or when the person sharing
+their screen does not have the upload for a mesh fan-out.
 
-The server starts at `http://localhost:8090`. Register a user, create a channel, and start talking.
-
-For development:
-
-```bash
-make run    # Compile and run in one step
-make clean  # Remove binary and database files
-```
-
-## Stack
-
-| Component | Technology |
-|-----------|------------|
-| Backend | Go |
-| WebRTC | [Pion WebRTC](https://github.com/pion/webrtc) |
-| Database | SQLite (WAL mode) |
-| WebSocket | [Gorilla WebSocket](https://github.com/gorilla/websocket) |
-| Frontend | HTMX + Tailwind CSS + Vanilla JS |
-| Auth | bcrypt + session cookies |
-
-## License
-
-MIT
+Full reasoning, including the alternatives we rejected and why, is in
+[DESIGN.md](./DESIGN.md).
