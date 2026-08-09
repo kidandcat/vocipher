@@ -49,13 +49,38 @@ one person shares at a time, and that person pays the whole fan-out.** At
 four people costs ~25–30 Mbps upload. Symmetric domestic fibre handles that;
 a bad upload does not.
 
-So the server exists as a **per-participant floor**, not as an architecture:
+**Mesh scales with concurrent participants in one room, not with community
+size.** A 5,000-member community with eight people in a voice room is a mesh
+problem of size eight. The two numbers are unrelated, and conflating them is
+what makes people reject mesh too early.
 
-- Room grows past a threshold → server acts as SFU.
+**Audio and screen share have very different ceilings, so they get different
+thresholds.** Voice mesh is comfortable to ~15 with DTX. Screen share is not:
+at ~7 Mbps per receiver for 1080p60, sharing to five people costs ~35 Mbps of
+upload (fine on symmetric fibre) but ten people costs ~70 Mbps (painful even
+on good fibre). **Screen share mesh is comfortable to roughly 4–6 receivers.**
+
+The screen, not the voice, sets the real ceiling of the product. The two paths
+should also be able to disagree: audio stays a direct mesh between everyone
+while the screen goes through the server. It is not all-or-nothing.
+
+So the server exists as a **per-participant, per-media floor**, not as an
+architecture:
+
+- Room grows past the *audio* threshold → server relays audio.
+- Screen share exceeds the (much lower) *video* threshold → server fans out
+  the screen while audio stays peer-to-peer.
 - One participant cannot get a direct connection → that participant relays;
   everyone else stays direct.
-- The screen sharer has poor upload → they send one stream to the server and
-  the server fans it out.
+- The screen sharer has poor upload → they send one stream to the server.
+
+**Out of scope by design:** a single room with 50+ simultaneous participants,
+and one-to-many broadcast (a talk with 100 listeners). The latter is not a
+conversation, it is streaming, and it wants a different architecture entirely.
+Serving communities of thousands means an SFU fleet, moderation, roles and
+scale operations — it means becoming Discord, which is the thing we are
+explicitly not doing. **Being for small groups is the product definition, not
+a limitation.**
 
 **Embedded TURN is non-negotiable.** Roughly 10–20% of connections fail to
 find a direct route because of symmetric NAT, and those users simply hear
@@ -159,9 +184,30 @@ asking every self-hoster to bring their own key. Both contradict "open source,
 self-hosted, no company in the middle". If this ever comes back it is a
 separate optional module, not part of the core.
 
-## 10. Open question: an official hub / server directory
+## 10. Rejected: an official hub / server directory
 
-Proposed 2026-08-09, **not yet decided**. The idea: we run an official hub that
+Proposed and **dropped the same day (2026-08-09)**, for a cleaner reason than
+the liability one below: **a directory exists so strangers can find large
+public communities.** If the product is groups of friends, nobody discovers
+your server from a list — the link arrives from a friend. The directory solves
+a problem this product does not have.
+
+What survives from the idea is the half that carries the actual value, and it
+needs no hub at all:
+
+- **Deep links** (`vocipher://` or `https://vocipher.com/j/<server>`) that open
+  the app already pointed at a server. This is what makes Discord feel
+  effortless — not discovery, but that a link puts you inside.
+- **A per-user server list in the app** (favourites, like any IRC or Mumble
+  client). Paste a server once and it stays in your sidebar: the "Discord
+  server list" feel, stored locally on each client.
+
+The original proposal and its risks are kept below, because if this ever comes
+back the reasons it was dropped should come back with it.
+
+---
+
+The idea as proposed: we run an official hub that
 lists every self-hosted server. You bring up your own server, it auto-registers,
 and anyone can join it in one click from the hub. "Like a Discord server, but
 100% yours — we only provide visibility and easy access."
@@ -184,16 +230,6 @@ not a middleman for content.
 - **It recentralises** the single point of failure the design avoids.
 - **It is a different product** from the one in section 1, and arrives before
   the first one works.
-
-**Recommendation: split the idea.** The valuable half is one-click *joining*,
-not the public directory:
-
-- **Deep links** (`vocipher://` or `https://vocipher.com/j/<server>`) that open
-  the app already pointed at a server. This is what actually makes Discord
-  feel effortless, and it carries no liability.
-- **A per-user server list in the app** (favourites, like any IRC or Mumble
-  client). Paste a server once and it stays in your sidebar — the "Discord
-  server list" feel, stored locally, no hub required.
 
 If the public directory ever happens, it should be **opt-in and off by
 default**, dumb (name, description, join link, self-reported user count; no
